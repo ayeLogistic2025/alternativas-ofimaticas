@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conceptos de Economía</title>
+    <!-- Incluye Tailwind CSS desde CDN para un estilo moderno y responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0c0a09; /* Zinc 950 */
+            color: #d4d4d4; /* Zinc 300 */
+        }
+        .container-app {
+            min-height: 100vh;
+        }
+        .sidebar {
+            background-color: #1c1917; /* Zinc 900 */
+            width: 100%;
+            height: auto;
+            border-bottom: 1px solid #27272a; /* Zinc 800 */
+        }
+        @media (min-width: 768px) {
+            .sidebar {
+                width: 250px;
+                height: 100vh;
+                border-bottom: none;
+                border-right: 1px solid #27272a;
+            }
+        }
+        .nav-item {
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            font-weight: 600;
+        }
+        .nav-item:hover {
+            background-color: #27272a; /* Zinc 800 */
+            color: #a1a1aa; /* Zinc 400 */
+        }
+        .nav-item.active {
+            background-color: #4b5563; /* Gray 600 */
+            color: #f3f4f6; /* Gray 50 */
+        }
+        .content-area {
+            background-color: #18181b; /* Zinc 900 */
+        }
+        .chapter-title {
+            cursor: pointer;
+            position: relative;
+        }
+        .chapter-title::after {
+            content: '+';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5rem;
+            transition: transform 0.3s ease-in-out;
+        }
+        .chapter-title.expanded::after {
+            content: '-';
+            transform: translateY(-50%) rotate(180deg);
+        }
+        .quiz-option {
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        .quiz-option:hover {
+            background-color: #27272a;
+        }
+        .quiz-option.correct {
+            background-color: #14532d; /* Green 900 */
+            color: #dcfce7; /* Green 100 */
+        }
+        .quiz-option.incorrect {
+            background-color: #7f1d1d; /* Red 900 */
+            color: #fee2e2; /* Red 100 */
+        }
+        .timeline-item {
+            position: relative;
+            padding-left: 2rem;
+            margin-bottom: 2.5rem;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #4b5563;
+        }
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            background-color: #fcd34d; /* Amber 300 */
+            border-radius: 50%;
+            border: 2px solid #1c1917; /* Zinc 900 */
+        }
+        .tooltip {
+            visibility: hidden;
+            background-color: #27272a;
+            color: #d4d4d4;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px 10px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tooltip::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #27272a transparent transparent transparent;
+        }
+
+        .quiz-option:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+
+    </style>
+</head>
+<body class="flex flex-col md:flex-row container-app">
+
+    <!-- Sidebar de Navegación -->
+    <aside class="sidebar p-4 md:p-6 flex flex-col items-center md:items-start md:sticky md:top-0">
+        <h1 class="text-3xl font-bold mb-6 text-white text-center md:text-left">Economía</h1>
+        <nav class="flex md:flex-col gap-2 w-full justify-center md:justify-start flex-wrap">
+            <button id="nav-resumen" class="nav-item active px-4 py-2 rounded-lg text-sm text-center w-full">Resumen</button>
+            <button id="nav-quiz" class="nav-item px-4 py-2 rounded-lg text-sm text-center w-full">Quiz</button>
+            <button id="nav-cronologia" class="nav-item px-4 py-2 rounded-lg text-sm text-center w-full">Cronología</button>
+            <button id="nav-personajes" class="nav-item px-4 py-2 rounded-lg text-sm text-center w-full">Personajes</button>
+            <!-- Nuevo botón para el mapa mental -->
+            <button id="nav-mapa-mental" class="nav-item px-4 py-2 rounded-lg text-sm text-center w-full">Mapa mental</button>
+        </nav>
+    </aside>
+
+    <!-- Área de Contenido Principal -->
+    <main class="flex-grow p-4 md:p-8 overflow-y-auto content-area">
+        <div id="content" class="w-full max-w-4xl mx-auto">
+            <!-- El contenido se inyectará aquí dinámicamente -->
+        </div>
+    </main>
+
+    <script>
+        // Objeto que contiene todo el material base
+        const material = {
+            resumen: {
+                capitulo1: {
+                    titulo: "Capítulo I: Introducción a la Economía. La economía como ciencia.",
+                    contenido: `
+                        <p class="mb-4">La economía se define como la ciencia que estudia la satisfacción de las necesidades individuales y sociales. Etimológicamente, proviene de las voces griegas “oikos” (familia, casa o comunidad doméstica) y “nomos” (ley, gobierno o administración), significando el gobierno o administración de una casa.</p>
+                        <p class="mb-4">El problema económico fundamental reside en el dilema "necesidades-bienes": las necesidades humanas son ilimitadas, mientras que los bienes y recursos disponibles para satisfacerlas son escasos. Esta escasez es una "ley milenaria".</p>
+                        <p class="mb-4 font-bold">Las sociedades han formulado tres interrogantes clásicos y sus respuestas históricas sobre cómo manejar la escasez:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>¿Qué producir y en qué cantidades?</li>
+                            <li>¿Cómo producir?</li>
+                            <li>¿Para quién producir?</li>
+                        </ul>
+                        <p class="mb-4 font-bold">Las respuestas históricas a estos interrogantes han sido:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>La tradición: Como en el antiguo Egipto, donde la ocupación se heredaba.</li>
+                            <li>El sistema de mando: Una autoridad central dicta qué, cómo y para quién producir (ej. sistemas socialistas y colectivistas).</li>
+                            <li>El sistema de mercado: Se basa en el mecanismo de precios de bienes y servicios.</li>
+                        </ul>
+                        <p class="mb-4">La economía es una ciencia social, que busca comprender los aspectos económicos del comportamiento humano en grupo.</p>
+                        <p class="mb-4 font-bold">Definiciones clave de la economía incluyen:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>La manera en que se asignan los recursos escasos entre usos alternativos para satisfacer las necesidades humanas, siendo el estudio de la elección.</li>
+                            <li>El estudio de las actividades del hombre en la vida cotidiana, especialmente la consecución y uso de los requisitos materiales del bienestar (Alfred Marshall).</li>
+                            <li>La ciencia social que utiliza recursos escasos para alcanzar la máxima satisfacción de necesidades ilimitadas (McConnell).</li>
+                            <li>El "arte de sacar el máximo provecho a la vida" (Bernard Shaw).</li>
+                        </ul>
+                        <p class="mb-4 font-bold">La evolución histórica de la economía se ha manifestado a través de diversas doctrinas:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>Mercantilismo (Siglos XVI-XVIII): Se enfocaba en la acumulación de dinero (oro y plata).</li>
+                            <li>Fisiócratas (Finales del Siglo XVIII): Sostenían que la riqueza provenía de la tierra ("produit net").</li>
+                            <li>Clásicos (Revolución Industrial, finales del Siglo XVIII): Adam Smith, Thomas Malthus, David Ricardo.</li>
+                            <li>Socialistas Utópicos: Buscaban eliminar las injusticias y lograr la igualdad.</li>
+                            <li>Socialismo Científico: Liderado por Karl Marx, proponía el materialismo histórico y la lucha de clases.</li>
+                            <li>Neoclásicos (Finales del Siglo XIX - Principios del XX): Renacer de los clásicos, con Stanley Jevons y Alfred Marshall.</li>
+                            <li>Keynesianismo (John Maynard Keynes, 1930s): Defendió la intervención estatal para estimular la demanda.</li>
+                            <li>Monetarismo (Milton Friedman, segunda mitad del Siglo XX): Abogó por el control de la oferta monetaria.</li>
+                        </ul>
+                        <p class="mb-4 font-bold">La economía se divide en:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>Economía Positiva: Se ocupa de "lo que es o podría ser".</li>
+                            <li>Economía Normativa: Efectúa proposiciones sobre "lo que debería ser".</li>
+                        </ul>
+                        <p class="mb-4 font-bold">Las dos grandes ramas de la economía son:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>Microeconomía: Estudia las acciones de individuos y grupos definidos.</li>
+                            <li>Macroeconomía: Estudia la economía en su conjunto.</li>
+                        </ul>
+                    `
+                },
+                capitulo2: {
+                    titulo: "Capítulo II: Oferta y Demanda. Conceptos básicos.",
+                    contenido: `
+                        <p class="mb-4">El problema de la escasez y las necesidades ilimitadas son el fundamento de la economía. La eficiencia es clave: utilizar los recursos de la sociedad de la manera más provechosa para satisfacer necesidades, mejorando el bienestar de una persona sin empeorar el de otra.</p>
+                        <p class="mb-4 font-bold">Se profundiza en la Teoría de las Necesidades:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>Definición: Sensación de carencia unida al deseo de satisfacerla.</li>
+                            <li>Características: Ilimitadas en número, recurrentes, sustituibles, complementarias y susceptibles de ser creadas artificialmente.</li>
+                        </ul>
+                        <p class="mb-4 font-bold">Se desarrolla la Teoría de los Bienes Económicos:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>Definición: Cosa apta para satisfacer una necesidad y disponible para esa función.</li>
+                            <li>Condiciones para ser económico: Capaz de satisfacer una necesidad, escaso y accesible.</li>
+                        </ul>
+                        <p class="mb-4 font-bold">Nociones clave para el funcionamiento del mercado:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>Mercado: Organización donde compradores y vendedores están en contacto.</li>
+                            <li>Dinero: Herramienta que facilita el intercambio.</li>
+                            <li>Precio: Valor de un bien expresado en dinero.</li>
+                        </ul>
+                        <p class="mb-4 font-bold">El capítulo detalla la Demanda y la Oferta:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>La Demanda: Cantidades que los consumidores desean adquirir de un bien. Determinada por el precio (Ley de la Demanda Decreciente), precios de otros bienes, renta, gustos, etc.</li>
+                            <li>La Oferta: Cantidades que los empresarios desean ofrecer de un bien. Determinada por el precio, tecnología, costos de producción, etc.</li>
+                        </ul>
+                        <p class="mb-4">El Equilibrio del Mercado se alcanza cuando la cantidad demandada es igual a la cantidad ofrecida a un precio determinado.</p>
+                        <p class="mb-4 font-bold">La Medida de las Elasticidades: Miden la sensibilidad de la cantidad demandada u ofrecida.</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>Elasticidad precio de la demanda (Ep): Mide la respuesta a variaciones en el precio.</li>
+                            <li>Elasticidad cruzada de la demanda: Mide la respuesta a cambios en el precio de otro bien.</li>
+                            <li>Elasticidad ingreso de la demanda: Mide la respuesta a cambios en la renta del consumidor.</li>
+                            <li>Elasticidad precio de la oferta: Mide la respuesta de la oferta a variaciones en el precio.</li>
+                        </ul>
+                    `
+                },
+                capitulo3: {
+                    titulo: "Capítulo III: El Equilibrio de Mercado.",
+                    contenido: `
+                        <p class="mb-4">El equilibrio de mercado es el punto donde los deseos de oferentes y demandantes coinciden, y la cantidad ofertada es igual a la demandada, a un precio de equilibrio.</p>
+                        <p class="mb-4">El mercado tiende al equilibrio por las presiones de los excesos de oferta (excedente), que hacen bajar el precio, y los excesos de demanda (escasez), que lo hacen subir.</p>
+                        <p class="mb-4 font-bold">El capítulo también menciona la estructura del mercado, clasificándola en un espectro:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>Competencia Perfecta: Gran número de oferentes y demandantes, producto homogéneo.</li>
+                            <li>Competencia Imperfecta: Incumplimiento de los supuestos de competencia perfecta. Incluye Monopolio, Competencia Monopolística y Oligopolio.</li>
+                        </ul>
+                        <p class="mb-4 font-bold">Las funciones del mercado son:</p>
+                        <ul class="list-disc list-inside mb-4 ml-4">
+                            <li>Primordial: Lograr el equilibrio entre oferta y demanda.</li>
+                            <li>Secundarias: De cambio, de oferta.</li>
+                            <li>Auxiliares: Financiamiento, cobertura de riesgos.</li>
+                        </ul>
+                        <p class="mb-4">Finalmente, se aborda la evolución del papel del Estado en la economía, sus funciones y los componentes del sector público argentino. Se discute el tema de las privatizaciones (tendencia global desde los 80), sus razones y problemas.</p>
+                    `
+                }
+            },
+            quiz: [
+                {
+                    pregunta: "¿Cuál es el origen etimológico de la palabra 'Economía'?",
+                    opciones: [
+                        "Del latín 'aequus' y 'nomen', que significa 'nombre justo'.",
+                        "De las voces griegas 'oikos' y 'nomos', que significan 'gobierno de la casa'.",
+                        "Del persa antiguo 'yik' y 'num', que significa 'administración de recursos'.",
+                        "Del sánscrito 'artha' y 'sastra', que significa 'ciencia de la riqueza'."
+                    ],
+                    correcta: 1,
+                    explicacion: "Proviene de las voces griegas “oikos” (familia, casa o comunidad doméstica) y “nomos” (ley, gobierno o administración)."
+                },
+                {
+                    pregunta: "Según las fuentes, ¿cuáles son las dos ideas básicas que contienen todas las definiciones de economía?",
+                    opciones: [
+                        "Dinero y precios.",
+                        "Necesidades ilimitadas y recursos escasos.",
+                        "Gasto público e impuestos.",
+                        "Oferta y demanda."
+                    ],
+                    correcta: 1,
+                    explicacion: "El problema económico fundamental reside en el dilema 'necesidades-bienes': las necesidades humanas son ilimitadas, mientras que los bienes y recursos disponibles para satisfacerlas son escasos."
+                },
+                {
+                    pregunta: "¿Cuáles son los tres interrogantes clásicos que se formula la sociedad para abordar el problema económico?",
+                    opciones: [
+                        "¿Quién gobierna, cuándo se paga y por qué se produce?",
+                        "¿Qué y cuánto producir, cómo producir y para quién producir?",
+                        "¿Qué se gasta, cuánto se ahorra y dónde se invierte?",
+                        "¿Quién demanda, quién oferta y a qué precio?"
+                    ],
+                    correcta: 1,
+                    explicacion: "Los tres interrogantes clásicos son: ¿Qué producir y en qué cantidades?, ¿Cómo producir? y ¿Para quién producir?"
+                },
+                {
+                    pregunta: "¿Qué indica la 'Ley de Demanda Decreciente'?",
+                    opciones: [
+                        "La cantidad demandada aumenta con la subida del precio.",
+                        "La cantidad demandada disminuye con la subida del precio, manteniendo todo lo demás constante.",
+                        "La cantidad ofrecida es igual a la demandada.",
+                        "La demanda es insensible a los cambios de precio."
+                    ],
+                    correcta: 1,
+                    explicacion: "La Ley de la Demanda Decreciente establece que cuando el precio de un bien sube, la cantidad demandada tiende a disminuir, y viceversa, manteniendo todo lo demás constante."
+                },
+                {
+                    pregunta: "¿Qué significa el 'equilibrio de mercado'?",
+                    opciones: [
+                        "Un estado donde solo hay oferta sin demanda.",
+                        "Un punto donde la cantidad demandada iguala la cantidad ofertada.",
+                        "Una situación de exceso de demanda.",
+                        "Un punto donde los precios son controlados por el Estado."
+                    ],
+                    correcta: 1,
+                    explicacion: "Es un punto donde la cantidad de bienes demandados por los consumidores iguala a la cantidad ofertada por las empresas."
+                }
+            ],
+            cronologia: [
+                {anio: "Antigüedad (384-322 AC)", evento: "Aristóteles define la economía como 'la ciencia del abastecimiento' y como la 'administración de una casa'."},
+                {anio: "Siglo XVIII AC", evento: "El Código Hammurabi de la antigua Babilonia impone un rígido control de precios y salarios."},
+                {anio: "Siglo XVI a mediados del Siglo XVIII", evento: "Mercantilismo: Se enfoca en la acumulación de oro y plata."},
+                {anio: "1776", evento: "Adam Smith publica 'La Riqueza de las Naciones', exaltando el interés individual y la producción como fuente de riqueza."},
+                {anio: "1798", evento: "Thomas Malthus publica 'Ensayo sobre el principio de la Población', enunciando la Ley de Rendimientos Decrecientes."},
+                {anio: "1817", evento: "David Ricardo postula el principio de la Ventaja Comparativa y la teoría de la Renta de la Tierra."},
+                {anio: "Segunda mitad del Siglo XIX", evento: "Karl Marx, autor de 'El Capital', propone tesis como la lucha de clases y la plusvalía."},
+                {anio: "1890", evento: "Alfred Marshall establece una línea divisoria entre las definiciones clásicas y contemporáneas de la economía."},
+                {anio: "Décadas de 1920-1930", evento: "La Gran Depresión en EEUU socava la teoría clásica del empleo."},
+                {anio: "1936", evento: "John Maynard Keynes publica 'Teoría General del Empleo', proponiendo la intervención estatal a través del gasto público."},
+                {anio: "Década de 1980", evento: "Las privatizaciones comienzan en países como Gran Bretaña y España."},
+                {anio: "Década de 1990 (Argentina)", evento: "Proceso de privatizaciones en Argentina. En 1991 se dicta el decreto 2284 de desregulación de la economía."}
+            ],
+            personajes: [
+                {nombre: "Aristóteles", descripcion: "Filósofo griego que definió la economía como 'la ciencia del abastecimiento'."},
+                {nombre: "Francois Quesnay", descripcion: "Fundador de la escuela fisiócrata, sostenía que la riqueza provenía de la tierra ('produit net')."},
+                {nombre: "Adam Smith", descripcion: "Autor de 'La Riqueza de las Naciones', considerado el fundador de la microeconomía y defensor de la 'mano invisible de la competencia'."},
+                {nombre: "Thomas Malthus", descripcion: "Propuso la Ley de Rendimientos Decrecientes y advirtió sobre el crecimiento poblacional geométrico."},
+                {nombre: "David Ricardo", descripcion: "Conocido por el principio de la Ventaja Comparativa y la teoría de la Renta de la Tierra."},
+                {nombre: "Karl Marx", descripcion: "Líder del socialismo científico y autor de 'El Capital'."},
+                {nombre: "Alfred Marshall", descripcion: "Figura central del pensamiento neoclásico, se enfocó en el 'logro y el uso de las condiciones materiales del bienestar'."},
+                {nombre: "John Maynard Keynes", descripcion: "Proponente de la intervención estatal para estimular la demanda y el empleo, en respuesta a la Gran Depresión."},
+                {nombre: "Milton Friedman", descripcion: "Líder de la escuela monetarista, abogó por el control de la oferta monetaria y los mercados libres."}
+            ],
+            // Nueva sección para el mapa mental con la URL de la imagen adjunta
+            mapaMental: 'http://googleusercontent.com/file_content/uploaded:NotebookLM%20Mind%20Map%20(1).jpg-1123727f-eb5f-41d5-8ded-9c8e91a3de53'
+        };
+
+        const contentDiv = document.getElementById('content');
+        const navItems = document.querySelectorAll('.nav-item');
+
+        // Función para renderizar la sección de resumen
+        function renderResumen() {
+            let html = '<h2 class="text-2xl md:text-3xl font-bold mb-6 text-white">Resumen de Conceptos de Economía</h2>';
+            for (const key in material.resumen) {
+                if (material.resumen.hasOwnProperty(key)) {
+                    const chapter = material.resumen[key];
+                    html += `
+                        <div class="mb-6 p-4 rounded-lg bg-zinc-800 shadow-md">
+                            <h3 class="chapter-title text-xl md:text-2xl font-bold mb-4 text-amber-300 relative pr-8">${chapter.titulo}</h3>
+                            <div class="chapter-content hidden text-sm md:text-base leading-relaxed text-zinc-300">
+                                ${chapter.contenido}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            contentDiv.innerHTML = html;
+            
+            // Agrega eventos de clic para expandir/colapsar los capítulos
+            document.querySelectorAll('.chapter-title').forEach(title => {
+                title.addEventListener('click', () => {
+                    const content = title.nextElementSibling;
+                    const isExpanded = content.classList.toggle('hidden');
+                    title.classList.toggle('expanded', !isExpanded);
+                });
+            });
+        }
+
+        // Variables para el quiz
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // Función para renderizar la sección de quiz
+        function renderQuiz() {
+            if (currentQuestionIndex >= material.quiz.length) {
+                // Mostrar resultados finales
+                contentDiv.innerHTML = `
+                    <div class="p-8 text-center">
+                        <h2 class="text-3xl md:text-4xl font-bold text-white mb-4">Quiz Finalizado</h2>
+                        <p class="text-xl md:text-2xl text-zinc-300 mb-6">Tu puntuación es de <span class="text-amber-300 font-bold">${score}</span> de <span class="text-white">${material.quiz.length}</span>.</p>
+                        <button id="restart-quiz" class="mt-4 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-lg transition-colors">Reiniciar Quiz</button>
+                    </div>
+                `;
+                document.getElementById('restart-quiz').addEventListener('click', () => {
+                    currentQuestionIndex = 0;
+                    score = 0;
+                    renderQuiz();
+                });
+                return;
+            }
+
+            const questionData = material.quiz[currentQuestionIndex];
+            let html = `
+                <div class="p-4 md:p-8 rounded-lg bg-zinc-800 shadow-xl">
+                    <p class="text-sm text-zinc-400 mb-4">Pregunta ${currentQuestionIndex + 1} de ${material.quiz.length}</p>
+                    <h2 class="text-xl md:text-2xl font-bold mb-6 text-white">${questionData.pregunta}</h2>
+                    <div id="options-container" class="space-y-4">
+                        ${questionData.opciones.map((opcion, index) => `
+                            <div class="quiz-option p-4 rounded-lg border border-zinc-700 text-zinc-300 relative transition-all duration-300" data-index="${index}">
+                                ${opcion}
+                                <span class="tooltip">${questionData.explicacion}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div id="quiz-feedback" class="mt-6 font-bold"></div>
+                    <button id="next-question" class="hidden mt-6 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-black font-bold rounded-lg transition-colors">Siguiente Pregunta</button>
+                </div>
+            `;
+            contentDiv.innerHTML = html;
+
+            document.querySelectorAll('.quiz-option').forEach(option => {
+                option.addEventListener('click', (e) => {
+                    // Evita múltiples clics en las opciones
+                    if (document.getElementById('next-question').classList.contains('hidden') === false) return;
+
+                    const selectedIndex = parseInt(e.currentTarget.dataset.index);
+                    const isCorrect = selectedIndex === questionData.correcta;
+                    
+                    e.currentTarget.classList.add(isCorrect ? 'correct' : 'incorrect');
+
+                    if (isCorrect) {
+                        score++;
+                    } else {
+                        // Resalta la respuesta correcta
+                        document.querySelector(`[data-index="${questionData.correcta}"]`).classList.add('correct');
+                    }
+                    
+                    // Muestra el botón para la siguiente pregunta y el feedback
+                    document.getElementById('next-question').classList.remove('hidden');
+                });
+            });
+
+            document.getElementById('next-question').addEventListener('click', () => {
+                currentQuestionIndex++;
+                renderQuiz();
+            });
+        }
+
+        // Función para renderizar la sección de cronología
+        function renderCronologia() {
+            let html = '<h2 class="text-2xl md:text-3xl font-bold mb-8 text-white">Línea de Tiempo de Conceptos y Eventos Económicos</h2>';
+            html += '<div class="relative pl-4 md:pl-8">';
+            material.cronologia.forEach(item => {
+                html += `
+                    <div class="timeline-item mb-8">
+                        <h3 class="font-bold text-lg md:text-xl text-amber-300 mb-1">${item.anio}</h3>
+                        <p class="text-zinc-300 text-sm md:text-base leading-relaxed">${item.evento}</p>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            contentDiv.innerHTML = html;
+        }
+
+        // Función para renderizar la sección de personajes
+        function renderPersonajes() {
+            let html = '<h2 class="text-2xl md:text-3xl font-bold mb-6 text-white">Elenco de Personajes Clave</h2>';
+            html += '<div class="grid md:grid-cols-2 gap-6">';
+            material.personajes.forEach(personaje => {
+                html += `
+                    <div class="p-6 rounded-lg bg-zinc-800 shadow-md">
+                        <h3 class="font-bold text-xl text-white mb-2">${personaje.nombre}</h3>
+                        <p class="text-zinc-300 leading-relaxed">${personaje.descripcion}</p>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            contentDiv.innerHTML = html;
+        }
+
+        // Nueva función para renderizar el mapa mental
+        function renderMapaMental() {
+            let html = `
+                <h2 class="text-2xl md:text-3xl font-bold mb-6 text-white">Mapa mental</h2>
+                <div class="p-6 rounded-lg bg-zinc-800 shadow-md flex justify-center items-center">
+                    <img src="${material.mapaMental}" alt="Mapa mental de conceptos de economía" class="w-full h-auto max-w-full rounded-lg">
+                </div>
+            `;
+            contentDiv.innerHTML = html;
+        }
+
+        // Lógica de navegación principal
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                // Elimina la clase 'active' de todos los botones
+                navItems.forEach(nav => nav.classList.remove('active'));
+                // Agrega la clase 'active' al botón clickeado
+                e.target.classList.add('active');
+                
+                // Renderiza el contenido correspondiente
+                const section = e.target.id.replace('nav-', '');
+                switch (section) {
+                    case 'resumen':
+                        renderResumen();
+                        break;
+                    case 'quiz':
+                        renderQuiz();
+                        break;
+                    case 'cronologia':
+                        renderCronologia();
+                        break;
+                    case 'personajes':
+                        renderPersonajes();
+                        break;
+                    // Nuevo caso para el mapa mental
+                    case 'mapa-mental':
+                        renderMapaMental();
+                        break;
+                }
+            });
+        });
+
+        // Carga la vista inicial al cargar la página
+        window.onload = renderResumen;
+    </script>
+</body>
+</html>
